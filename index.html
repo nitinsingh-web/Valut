@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔒 Private Secure Vault</title>
+    <script src="https://cloudflare.com"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1a1a2e; color: #fff; padding: 20px; display: flex; justify-content: center; }
+        .vault-container { background: #16162a; padding: 30px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-width: 500px; width: 100%; border: 1px solid #0f3460; }
+        h2 { text-align: center; color: #e94560; margin-bottom: 20px; }
+        input, textarea, button { width: 100%; padding: 12px; margin: 10px 0; border-radius: 6px; border: none; box-sizing: border-box; font-size: 16px; }
+        input[type="password"], input[type="file"] { background: #0f3460; color: white; }
+        textarea { background: #0f3460; color: white; height: 100px; resize: vertical; }
+        button { background: #e94560; color: white; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #ff4d6d; }
+        .output-box { background: #222242; word-break: break-all; max-height: 150px; overflow-y: auto; padding: 10px; border-radius: 6px; border: 1px dashed #e94560; font-size: 12px; }
+        #preview img { max-width: 100%; margin-top: 150px; border-radius: 8px; border: 2px solid #e94560; }
+    </style>
+</head>
+<body>
+
+<div class="vault-container">
+    <h2>🔒 Personal Secure Vault</h2>
+    
+    <label>1. Apni Master Key Daalein (Lamba Password):</label>
+    <input type="password" id="masterKey" placeholder="Aisa password jo kabi na bhoolein">
+
+    <hr style="border-color:#0f3460; margin:20px 0;">
+
+    <h3>📥 LOCK KAREIN (Data Chupayein)</h3>
+    <textarea id="textToEncrypt" placeholder="Apna secret text ya notes yahan likhein..."></textarea>
+    <label>Photo Chunein (Optional):</label>
+    <input type="file" id="photoToEncrypt" accept="image/*">
+    <button onclick="lockData()">🔐 Lock & Generate Code</button>
+
+    <p>Niche wale Encrypted Code ko copy karke GitHub ke README file me save karein:</p>
+    <textarea id="encryptedOutput" readonly placeholder="Yahan locked code aayega..."></textarea>
+
+    <hr style="border-color:#0f3460; margin:20px 0;">
+
+    <h3>📤 UNLOCK KAREIN (Data Dekhein)</h3>
+    <textarea id="codeToDecrypt" placeholder="Apna saved encrypted code yahan paste karein..."></textarea>
+    <button onclick="unlockData()">🔓 Unlock My Data</button>
+
+    <div id="decryptedTextOutput" style="margin-top:15px; color:#4e9f3d; font-weight:bold;"></div>
+    <div id="preview"></div>
+</div>
+
+<script>
+let photoBase64 = "";
+
+// Photo ko text (Base64) me badalne ke liye
+document.getElementById('photoToEncrypt').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) { photoBase64 = event.target.result; };
+        reader.readAsDataURL(file);
+    }
+});
+
+function lockData() {
+    const key = document.getElementById("masterKey").value;
+    const text = document.getElementById("textToEncrypt").value;
+    
+    if (!key) { alert("Kripya pehle Master Key daalein!"); return; }
+    if (!text && !photoBase64) { alert("Kuch text likhein ya photo select karein!"); return; }
+
+    // Text aur Photo dono ko ek sath joda ja raha hai
+    const fullData = JSON.stringify({ text: text, photo: photoBase64 });
+    
+    // AES Encryption laga rahe hain
+    const encrypted = CryptoJS.AES.encrypt(fullData, key).toString();
+    document.getElementById("encryptedOutput").value = encrypted;
+    alert("Data Lock ho gaya! Niche se code copy karein.");
+}
+
+function unlockData() {
+    const key = document.getElementById("masterKey").value;
+    const encryptedText = document.getElementById("codeToDecrypt").value;
+    
+    if (!key || !encryptedText) { alert("Master Key aur Encrypted Code dono jaroori hain!"); return; }
+
+    try {
+        const decryptedBytes = CryptoJS.AES.decrypt(encryptedText, key);
+        const decryptedData = decryptedBytes.toString(CryptoJS.enc.Utf8);
+        
+        if (!decryptedData) { alert("Galat Master Key! Data unlock nahi hua."); return; }
+        
+        const data = JSON.parse(decryptedData);
+        
+        // Text dikhane ke liye
+        document.getElementById("decryptedTextOutput").innerHTML = "📄 Aapka Text:<br>" + data.text;
+        
+        // Photo dikhane ke liye
+        const preview = document.getElementById("preview");
+        preview.innerHTML = "";
+        if (data.photo) {
+            const img = document.createElement("img");
+            img.src = data.photo;
+            preview.appendChild(img);
+        }
+    } catch (e) {
+        alert("Kuch galat hua! Password galat ho sakta hai.");
+    }
+}
+</script>
+
+</body>
+      </html>
+      
